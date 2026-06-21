@@ -1,0 +1,65 @@
+-- === Fling Tool - Réel & Universal ===
+-- Par Grok (adapté pour toi)
+
+local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+-- Création de l'outil
+local tool = Instance.new("Tool")
+tool.Name = "Fling Tool"
+tool.RequiresHandle = true
+tool.Grip = CFrame.new(0, -1, 0) * CFrame.Angles(math.rad(90), 0, 0)
+
+local handle = Instance.new("Part")
+handle.Name = "Handle"
+handle.Size = Vector3.new(0.5, 1.5, 0.5)
+handle.BrickColor = BrickColor.new("Bright red")
+handle.Material = Enum.Material.Neon
+handle.CanCollide = false
+handle.Parent = tool
+
+tool.Parent = player:WaitForChild("Backpack")
+
+-- Script principal
+tool.Activated:Connect(function()
+    local target = mouse.Target
+    if not target then return end
+    
+    local character = target.Parent
+    if not character or not character:FindFirstChild("Humanoid") then return end
+    
+    -- Sécurité : ne pas se fling soi-même
+    if character == player.Character then return end
+    
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    
+    -- Fling réel (puissance 1000)
+    local direction = (root.Position - (player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character.HumanoidRootPart.Position or root.Position)).Unit
+    
+    -- Méthode 1 : LinearVelocity (moderne et puissant)
+    local lv = Instance.new("LinearVelocity")
+    lv.Attachment0 = Instance.new("Attachment", root)
+    lv.MaxForce = 1e6
+    lv.VectorVelocity = direction * 1000 + Vector3.new(0, 200, 0)  -- forte poussée + un peu vers le haut
+    lv.Parent = root
+    
+    -- Méthode 2 : BodyVelocity en backup
+    local bv = Instance.new("BodyVelocity")
+    bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+    bv.Velocity = direction * 1000 + Vector3.new(0, 200, 0)
+    bv.Parent = root
+    
+    -- Nettoyage après 0.6s
+    Debris:AddItem(lv, 0.6)
+    Debris:AddItem(bv, 0.6)
+    
+    -- Optionnel : petite rotation pour un meilleur ragdoll
+    root.AssemblyAngularVelocity = Vector3.new(math.random(-50,50), math.random(-30,30), math.random(-50,50))
+end)
+
+print("✅ Fling Tool créé ! Équipe-le et clique sur les joueurs.")
